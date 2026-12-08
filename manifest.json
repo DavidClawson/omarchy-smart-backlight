@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "smartbacklight.ambient",
+  "name": "Smart Backlight",
+  "version": "0.1.0",
+  "author": "Smart Backlight contributors",
+  "description": "Sets the keyboard backlight and screen brightness from the ambient light sensor, on curves you can drag, and fades the keyboard out when you stop typing.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "SmartBacklightWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Smart Backlight",
+    "description": "Automatic keyboard and screen brightness from the ambient light sensor",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "license": "MIT"
+}
