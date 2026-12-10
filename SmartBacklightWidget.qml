@@ -141,6 +141,15 @@ BarWidget {
         font.pixelSize: Style.font.body
       }
 
+      // A level set with the brightness keys is held until the laptop sleeps.
+      Button {
+        visible: !!root.channel && root.channel.overrideActive && root.light.mode === "auto"
+        text: strings.t("resume")
+        foreground: Commons.Color.popups.text
+        bordered: true
+        onClicked: if (root.service) root.service.resumeAuto(root.selected)
+      }
+
       CurveEditor {
         width: parent.width
         curve: root.light.curve

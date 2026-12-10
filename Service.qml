@@ -60,6 +60,8 @@ Item {
     root.settings = next
   }
 
+  function resumeAuto(light) { channel(light).resumeAuto() }
+
   function resetCurve(light) { updateLight(light, { curve: Model.DEFAULTS[light].curve }) }
 
   function save(next) {
@@ -75,8 +77,20 @@ Item {
     return Model.parseSensor(sensorFile.text())
   }
 
+  // The sample timer stops while the laptop sleeps, so a long gap between
+  // samples means it just woke: levels set by hand go back to auto.
+  property double lastSampleAt: 0
+
   function sample() {
     if (!root.ready) return
+    var now = Date.now()
+    if (root.lastSampleAt > 0 && now - root.lastSampleAt > 20000) {
+      log("woke from sleep; back to auto")
+      root.activeSince = now
+      keyboard.clearOverride()
+      screen.clearOverride()
+    }
+    root.lastSampleAt = now
     var value = readSensor()
     if (isFinite(value) && value >= 0) {
       root.lux = value
@@ -97,13 +111,13 @@ Item {
     id: keyboard
     name: "keyboard"
     fadesWhenIdle: true
+    adoptAfterWake: true
     deadband: 2
     light: root.settings.keyboard
     ambient: root.ambient
     idle: root.idle
     activeSince: root.activeSince
     rampSeconds: root.settings.rampSeconds
-    overrideDelta: root.settings.overrideDelta
     log: root.log
   }
 
@@ -119,7 +133,6 @@ Item {
     idle: root.idle
     activeSince: root.activeSince
     rampSeconds: root.settings.rampSeconds
-    overrideDelta: root.settings.overrideDelta
     log: root.log
   }
 

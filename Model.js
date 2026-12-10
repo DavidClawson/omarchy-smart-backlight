@@ -23,8 +23,7 @@ var DEFAULTS = {
   },
   idleSeconds: 30,       // keyboard fades out after this long without input; 0 = never
   rampSeconds: 1.5,      // time a full 0-100 change takes
-  smoothing: 0.25,       // weight of each new sensor sample (0-1]
-  overrideDelta: 15      // ambient change that ends a manual override
+  smoothing: 0.25        // weight of each new sensor sample (0-1]
 }
 
 function clamp(v, lo, hi) {
@@ -107,8 +106,7 @@ function parseSettings(text) {
     screen: parseLight(raw.screen, DEFAULTS.screen),
     idleSeconds: Math.round(num(raw.idleSeconds, DEFAULTS.idleSeconds, 0, 3600)),
     rampSeconds: num(raw.rampSeconds, DEFAULTS.rampSeconds, 0, 10),
-    smoothing: num(raw.smoothing, DEFAULTS.smoothing, 0.02, 1),
-    overrideDelta: num(raw.overrideDelta, DEFAULTS.overrideDelta, 1, 100)
+    smoothing: num(raw.smoothing, DEFAULTS.smoothing, 0.02, 1)
   }
 }
 

@@ -4,7 +4,8 @@ import "../Model.js" as Model
 
 // One light (keyboard or screen): works out its target from the room, fades
 // toward it, and notices when something else sets the light. A level set by
-// hand in auto mode is held until the room changes by overrideDelta.
+// hand (the brightness keys) in auto mode is held until the service clears it:
+// on wake from sleep, or "Resume auto" in the panel.
 Item {
   id: ch
 
@@ -15,6 +16,10 @@ Item {
   property int minRaw: 0             // floor in auto and on (screen: 1)
   property bool fadesWhenIdle: false // keyboard: off after idleSeconds
   property real deadband: 2          // % change in target worth acting on
+  // The lock screen turns the keyboard light off when it blanks and restores
+  // it on wake; those writes are adopted rather than taken as the user's.
+  // Nothing outside the user touches the screen's backlight, so it is false there.
+  property bool adoptAfterWake: false
 
   // Fed by the service.
   property var light: ({ mode: "auto", onLevel: 50, curve: [] })
@@ -22,7 +27,6 @@ Item {
   property bool idle: false
   property double activeSince: 0
   property real rampSeconds: 1.5
-  property real overrideDelta: 15
   property var log: function(msg) {}
 
   readonly property bool ready: device !== "" && max > 0
@@ -30,7 +34,6 @@ Item {
   property real currentPercent: 0
   property int lastWrittenRaw: -1
   property bool overrideActive: false
-  property real overrideAmbient: 0
   property real overridePercent: 0
   property bool fastRamp: false
 
@@ -51,6 +54,13 @@ Item {
   }
 
   function clearOverride() { overrideActive = false }
+
+  function resumeAuto() {
+    if (!overrideActive) return
+    log(name + " resume auto")
+    overrideActive = false
+    recompute(true)
+  }
 
   function recompute(force) {
     if (!ready) return
@@ -75,34 +85,34 @@ Item {
   function tick() {
     if (!ready) return
     detectExternalChange()
-    if (overrideActive && Math.abs(ambient - overrideAmbient) >= overrideDelta) {
-      log(name + " override cleared")
-      overrideActive = false
-    }
     recompute(false)
   }
 
+  // Returns true when something other than this channel set the light.
+  // Checked once a second, and before every step of a fade so a key press
+  // in the middle of one is not written over.
   function detectExternalChange() {
-    if (rampTimer.running || writer.running || lastWrittenRaw < 0) return
+    if (writer.running || lastWrittenRaw < 0) return false
     var raw = readRaw()
-    if (raw < 0 || Math.abs(raw - lastWrittenRaw) <= (max > 50 ? 1 : 0)) return
+    if (raw < 0 || Math.abs(raw - lastWrittenRaw) <= (max > 50 ? 1 : 0)) return false
 
     var pct = 100 * raw / max
     lastWrittenRaw = raw
     currentPercent = pct
-    if (idle || Date.now() - activeSince < 5000) {
+    if (adoptAfterWake && (idle || Date.now() - activeSince < 5000)) {
       log(name + " external write " + raw + " adopted (idle or just woke)")
-      return
+      return true
     }
+    rampTimer.stop()
     if (light.mode === "auto") {
       overrideActive = true
       overridePercent = pct
-      overrideAmbient = ambient
       targetPercent = pct
-      log(name + " manual override to " + pct.toFixed(0) + "%")
+      log(name + " manual level " + raw + " held until wake")
     } else if (light.mode === "on") {
       targetPercent = pct
     }
+    return true
   }
 
   function writeRaw(raw) {
@@ -135,6 +145,10 @@ Item {
     interval: 40
     repeat: true
     onTriggered: {
+      if (ch.detectExternalChange()) {
+        if (Math.abs(ch.targetPercent - ch.currentPercent) < 0.01) stop()
+        return
+      }
       var seconds = ch.fastRamp ? Math.min(0.3, ch.rampSeconds) : ch.rampSeconds
       var maxStep = seconds <= 0 ? 100 : 100 / (seconds * 25)
       var next = Model.stepToward(ch.currentPercent, ch.targetPercent, maxStep)

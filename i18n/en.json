@@ -9,7 +9,7 @@
   "mode.manual": "Manual",
   "status.room": "Room: %1 lux",
   "status.idle": "Faded out while you're idle",
-  "status.override": "Holding the level you set",
+  "status.override": "Holding the level you set until the laptop sleeps",
   "status.manual": "Left to your brightness keys",
   "curve.hint": "Drag a point to change it. Double-click to add a point, right-click to remove one. The dashed line is the %1.",
   "curve.reset": "Reset %1 curve",
@@ -17,5 +17,6 @@
   "idle.after": "Fade out after %1 s without input",
   "idle.never": "Stay on without input",
   "fade.over": "Fade over %1 s",
-  "fade.instant": "Change instantly"
+  "fade.instant": "Change instantly",
+  "resume": "Resume auto"
 }

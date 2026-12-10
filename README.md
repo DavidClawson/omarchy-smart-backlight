@@ -8,7 +8,7 @@ An [Omarchy](https://omarchy.org) shell plugin that sets your keyboard backlight
 - **A curve for each, that you can drag.** The keyboard's default is a bell: dim in pitch dark (your eyes have adjusted), brightest in a dim room, and off once room light is enough to read the keys. The screen's rises with the room, from its lowest lit level in the dark to full in daylight. The panel shows the other light's curve dashed behind the one you're editing.
 - **A mode for each.** Keyboard: Auto, On or Off. Screen: Auto, On or Manual (left to your brightness keys). In Auto the screen never goes below its lowest lit level.
 - **The keyboard fades out when you're idle**, after a set time without keyboard or touchpad input, and comes straight back when you touch a key.
-- **Respects your keys.** If you change either light yourself while it's in Auto, your level is kept until the room's light changes noticeably.
+- **Respects your keys.** If you change either light yourself while it's in Auto, including all the way to dark, your level is kept until the laptop next wakes from sleep, or until you press Resume auto in the panel.
 
 Click the sun icon in the bar to open the panel. Right-click it to cycle the keyboard's mode.
 
@@ -53,7 +53,6 @@ The panel writes to `~/.local/state/smartbacklight/settings.json`, and the plugi
 | `idleSeconds` | `30` | Keyboard fades out after this long without input; `0` = never |
 | `rampSeconds` | `1.5` | How long a full 0–100% fade takes |
 | `smoothing` | `0.25` | Weight of each new sensor reading (lower is steadier) |
-| `overrideDelta` | `15` | Room-light change (on the 0–100 scale) that ends a manual override |
 
 Room light is on a log scale of lux: 7 ≈ 1 lux, 19 ≈ 5, 35 ≈ 25, 46 ≈ 67 (a lit room), 62 ≈ 300, 100 = 10,000 (daylight).
 
