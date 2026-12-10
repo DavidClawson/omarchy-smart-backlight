@@ -56,12 +56,25 @@ The panel writes to `~/.local/state/smartbacklight/settings.json`, and the plugi
 
 Room light is on a log scale of lux: 7 ≈ 1 lux, 19 ≈ 5, 35 ≈ 25, 46 ≈ 67 (a lit room), 62 ≈ 300, 100 = 10,000 (daylight).
 
+## Commands
+
+Other plugins and scripts can talk to Smart Backlight with `omarchy-shell`:
+
+| Command | What it does |
+|---|---|
+| `omarchy-shell smartbacklight dimScreen 20` | Fades the screen to at most 20%, whatever the mode. Isn't taken as your own change. |
+| `omarchy-shell smartbacklight undimScreen` | Lifts that cap and fades back to where the screen was, or to the Auto level. |
+| `omarchy-shell smartbacklight resume screen` | Ends a manual hold (`keyboard` or `screen`) and goes back to Auto. |
+| `omarchy-shell smartbacklight status` | Prints each light's level, whether it's held and any cap, as JSON. |
+
+A screensaver can call `dimScreen` when it shows and `undimScreen` when it hides.
+
 ## Notes
 
 - Idle detection counts any input, including the touchpad. Telling typing apart from other input would need access to raw input devices.
 - When the screen locks, Omarchy turns the keyboard light off. Smart Backlight takes over again when you're back.
 - Screens with few brightness levels (15 on older MacBooks) step rather than glide; a fade of about 2 seconds hides it well.
-- Dimming the screen when you're idle is left to Omarchy's screensaver and lock.
+- Dimming the screen when you're idle is left to Omarchy's screensaver and lock, or to a screensaver that uses `dimScreen`.
 
 ## Development
 

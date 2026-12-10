@@ -37,6 +37,14 @@ Item {
   property real overridePercent: 0
   property bool fastRamp: false
 
+  // A temporary ceiling another plugin can ask for (a screensaver dimming
+  // the screen while it shows). While set, the light fades to at most
+  // capPercent, whatever the mode; lifting it fades back. In Manual mode the
+  // light goes back to where it was before the cap.
+  property real capPercent: -1
+  property real beforeCapPercent: -1
+  property real restorePercent: -1
+
   function readRaw() {
     brightnessFile.reload()
     brightnessFile.waitForJob()
@@ -62,6 +70,24 @@ Item {
     recompute(true)
   }
 
+  function setCap(percent) {
+    if (!ready) return
+    if (capPercent < 0) beforeCapPercent = currentPercent
+    restorePercent = -1
+    capPercent = Math.max(0, Math.min(100, percent))
+    log(name + " capped at " + capPercent + "%")
+    recompute(true)
+  }
+
+  function clearCap() {
+    if (capPercent < 0) return
+    capPercent = -1
+    if (light.mode === "off") restorePercent = beforeCapPercent
+    fastRamp = true
+    log(name + " cap lifted")
+    recompute(true)
+  }
+
   function recompute(force) {
     if (!ready) return
     var t
@@ -70,8 +96,11 @@ Item {
     else if (fadesWhenIdle && idle) t = 0
     else if (mode === "on") t = light.onLevel
     else if (overrideActive) t = overridePercent
-    else if (ambient < 0) return
-    else t = Model.curveAt(light.curve, ambient)
+    else if (ambient < 0 && capPercent < 0) return
+    else t = ambient < 0 ? currentPercent : Model.curveAt(light.curve, ambient)
+
+    if (capPercent >= 0) t = Math.min(t < 0 ? beforeCapPercent : t, capPercent)
+    else if (t < 0 && restorePercent >= 0) t = restorePercent
 
     // The screen in "off" is left alone (a dark screen is the lock's job).
     if (t < 0) { rampTimer.stop(); return }
@@ -159,6 +188,7 @@ Item {
       if (Math.abs(next - ch.targetPercent) < 0.01) {
         ch.currentPercent = ch.targetPercent
         ch.fastRamp = false
+        if (ch.restorePercent >= 0 && Math.abs(ch.targetPercent - ch.restorePercent) < 0.01) ch.restorePercent = -1
         stop()
       }
     }

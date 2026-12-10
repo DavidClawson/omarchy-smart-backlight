@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.Commons
 import "Model.js" as Model
 import "components"
 
@@ -230,6 +231,36 @@ Item {
     if (settings.idleSeconds !== lastIdleSeconds) {
       lastIdleSeconds = settings.idleSeconds
       idleRearm.restart()
+    }
+  }
+
+  // For other plugins and scripts:
+  //   omarchy-shell smartbacklight dimScreen 20   fade the screen to at most 20%
+  //   omarchy-shell smartbacklight undimScreen    lift that again
+  //   omarchy-shell smartbacklight resume screen  drop a held manual level
+  ShellIpc {
+    target: "smartbacklight"
+    function dimScreen(percent: string): string {
+      var p = parseFloat(percent)
+      if (!isFinite(p)) return "bad percent"
+      screen.setCap(p)
+      return "dimmed"
+    }
+    function undimScreen(): string {
+      screen.clearCap()
+      return "undimmed"
+    }
+    function resume(light: string): string {
+      if (light !== "screen" && light !== "keyboard") return "unknown light"
+      channel(light).resumeAuto()
+      return "resumed"
+    }
+    function status(): string {
+      return JSON.stringify({
+        lux: root.lux, ambient: Math.round(root.ambient), idle: root.idle,
+        keyboard: { percent: Math.round(keyboard.currentPercent), held: keyboard.overrideActive },
+        screen: { percent: Math.round(screen.currentPercent), held: screen.overrideActive, cap: screen.capPercent }
+      })
     }
   }
 }
